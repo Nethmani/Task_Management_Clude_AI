@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Task Manager{% endblock %}
+
+{% block nav_links %}
+  <li class="nav-item d-flex align-items-center me-3">
+    <span class="badge rounded-pill bg-white bg-opacity-25 text-white px-3 py-2">
+      <i class="bi bi-person-circle me-1"></i>{{ user.username }}
+    </span>
+  </li>
+  <li class="nav-item">
+    <button id="logoutBtn" class="btn btn-outline-light btn-sm rounded-pill">
+      <i class="bi bi-box-arrow-right me-1"></i>Logout
+    </button>
+  </li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+
+  <!-- ── Hero header ──────────────────────────────────────────── -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="fw-bold mb-1" style="font-size:1.85rem;color:#1e1b4b;">
+        <i class="bi bi-lightning-charge-fill me-2" style="color:var(--tm-indigo);"></i>My Tasks
+      </h1>
+      <p class="mb-0" style="color:#6366f1;font-size:0.9rem;">
+        Welcome back, <strong>{{ user.username }}</strong> — keep crushing it!
+      </p>
+    </div>
+    <button
+      class="btn btn-primary px-4 py-2 rounded-pill fw-semibold"
+      id="addTaskBtn"
+    >
+      <i class="bi bi-plus-lg me-1"></i>New Task
+    </button>
+  </div>
+
+  <!-- ── Stats row ─────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4 text-center" id="statsRow">
+    <div class="col-4">
+      <div class="card py-3 px-2 border-0">
+        <div class="fs-3 fw-bold text-primary" id="statTotal">–</div>
+        <div class="small mt-1" style="color:#6366f1;font-weight:600;">
+          <i class="bi bi-stack me-1"></i>Total
+        </div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="card py-3 px-2 border-0">
+        <div class="fs-3 fw-bold" style="color:#d97706;" id="statPending">–</div>
+        <div class="small mt-1" style="color:#d97706;font-weight:600;">
+          <i class="bi bi-hourglass-split me-1"></i>Pending
+        </div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="card py-3 px-2 border-0">
+        <div class="fs-3 fw-bold" style="color:#16a34a;" id="statDone">–</div>
+        <div class="small mt-1" style="color:#16a34a;font-weight:600;">
+          <i class="bi bi-check-circle-fill me-1"></i>Done
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filter + Search bar ───────────────────────────────────── -->
+  <div class="d-flex flex-wrap gap-2 mb-4 align-items-center">
+    <span class="text-muted small fw-semibold me-1" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:.04em;">Filter:</span>
+    <button class="btn btn-sm btn-primary filter-btn active" data-status="">All</button>
+    <button class="btn btn-sm btn-outline-warning filter-btn" data-status="Pending">Pending</button>
+    <button class="btn btn-sm btn-outline-success filter-btn" data-status="Done">Done</button>
+    <div class="ms-auto">
+      <label for="searchInput" class="visually-hidden">Search</label>
+      <div class="input-group input-group-sm" style="max-width:230px;">
+        <span class="input-group-text bg-white border-end-0" style="border-color:#c7d2fe;">
+          <i class="bi bi-search text-muted"></i>
+        </span>
+        <input
+          id="searchInput"
+          type="search"
+          class="form-control border-start-0"
+          placeholder="Search tasks…"
+          style="border-radius:0 var(--tm-radius-pill) var(--tm-radius-pill) 0 !important;"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Task list ─────────────────────────────────────────────── -->
+  <div id="taskList" class="row g-3">
+    <!-- Cards rendered by JS -->
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" class="text-center py-5 d-none">
+    <div class="glass-card d-inline-block px-5 py-4" style="border-radius:var(--tm-radius-xl);">
+      <i class="bi bi-clipboard2-x display-3" style="color:var(--tm-indigo-light);"></i>
+      <p class="mt-3 mb-0 fw-semibold" style="color:#4338ca;">No tasks found.</p>
+      <p class="text-muted small mt-1">Click <strong>New Task</strong> to get started!</p>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loadingState" class="text-center py-5">
+    <div class="spinner-border" role="status"></div>
+    <p class="mt-3 fw-semibold" style="color:var(--tm-indigo);">Loading your tasks…</p>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block modals %}
+<!-- ═══════════════════════════════════════════════════════════════
+     Modal: Create / Edit Task
+═══════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="taskModal" tabindex="-1" aria-labelledby="taskModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header px-4 pt-4 pb-2">
+        <h5 class="modal-title fw-bold" id="taskModalLabel" style="color:#1e1b4b;">
+          <i class="bi bi-plus-circle-fill me-2" style="color:var(--tm-indigo);"></i>New Task
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 pb-2">
+        <form id="taskForm" novalidate>
+          <input type="hidden" id="taskId" value="" />
+
+          <div class="mb-3">
+            <label for="taskTitle" class="form-label">Title <span class="text-danger">*</span></label>
+            <input
+              id="taskTitle"
+              type="text"
+              class="form-control"
+              placeholder="What needs to be done?"
+              required
+              maxlength="200"
+            />
+            <div class="invalid-feedback" id="titleError"></div>
+          </div>
+
+          <div class="mb-3">
+            <label for="taskDesc" class="form-label">Description</label>
+            <textarea
+              id="taskDesc"
+              class="form-control"
+              rows="3"
+              placeholder="Optional details…"
+            ></textarea>
+          </div>
+
+          <div class="mb-1">
+            <label for="taskStatus" class="form-label">Status</label>
+            <select id="taskStatus" class="form-select">
+              <option value="Pending">⏳ Pending</option>
+              <option value="Done">✅ Done</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer px-4 pb-4 pt-3">
+        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+        <button id="saveTaskBtn" type="button" class="btn btn-primary rounded-pill px-4 fw-semibold">
+          <span id="saveBtnText">Save Task</span>
+          <span id="saveBtnSpinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Modal: Confirm Delete
+═══════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header px-4 pt-4 pb-2">
+        <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Task
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3 text-center">
+        <p class="mb-1">Are you sure you want to delete</p>
+        <p class="fw-bold mb-1" id="deleteTaskTitle" style="color:#1e1b4b;"></p>
+        <p class="text-muted small mb-0">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer px-4 pb-4 pt-2">
+        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger rounded-pill px-4 fw-semibold">
+          <i class="bi bi-trash me-1"></i>Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Sign Up – Task Manager{% endblock %}
+
+{% block nav_links %}
+  <li class="nav-item">
+    <a class="nav-link fw-semibold" href="/login">Login</a>
+  </li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-sm-10 col-md-7 col-lg-5 col-xl-4">
+
+      <div class="auth-card p-4 p-md-5">
+
+        <!-- Header -->
+        <div class="text-center mb-4">
+          <div
+            class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+            style="width:64px;height:64px;background:linear-gradient(135deg,#4f46e5,#818cf8);box-shadow:0 8px 24px rgba(79,70,229,.35);"
+          >
+            <i class="bi bi-person-plus-fill text-white fs-3"></i>
+          </div>
+          <h1 class="h3 fw-bold" style="color:#1e1b4b;">Create Account</h1>
+          <p class="text-muted small mb-0">
+            Already have one?
+            <a href="/login" class="text-decoration-none fw-semibold" style="color:var(--tm-indigo);">Log in</a>
+          </p>
+        </div>
+
+        <!-- Form -->
+        <form id="signupForm" novalidate autocomplete="on">
+
+          <!-- Username -->
+          <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input
+                id="username"
+                name="username"
+                type="text"
+                class="form-control"
+                placeholder="johndoe (min. 3 chars)"
+                required
+                minlength="3"
+                autocomplete="username"
+              />
+            </div>
+            <div class="invalid-feedback d-block ms-1" id="usernameError" style="display:none!important;"></div>
+          </div>
+
+          <!-- Email -->
+          <div class="mb-3">
+            <label for="email" class="form-label">E-mail</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                class="form-control"
+                placeholder="you@example.com"
+                required
+                autocomplete="email"
+              />
+            </div>
+            <div class="invalid-feedback d-block ms-1" id="emailError" style="display:none!important;"></div>
+          </div>
+
+          <!-- Password + strength bar -->
+          <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                class="form-control"
+                placeholder="Min. 8 characters"
+                required
+                minlength="8"
+                autocomplete="new-password"
+              />
+              <button class="btn btn-outline-secondary toggle-pwd" type="button" id="togglePassword" tabindex="-1">
+                <i class="bi bi-eye" id="eyeIcon"></i>
+              </button>
+            </div>
+            <!-- strength indicator -->
+            <div class="mt-2 px-1">
+              <div class="d-flex gap-1 mb-1">
+                <div class="pwd-strength-bar flex-fill" id="s1"></div>
+                <div class="pwd-strength-bar flex-fill" id="s2"></div>
+                <div class="pwd-strength-bar flex-fill" id="s3"></div>
+                <div class="pwd-strength-bar flex-fill" id="s4"></div>
+              </div>
+              <span class="pwd-strength-label text-muted" id="strengthLabel"></span>
+            </div>
+            <div class="invalid-feedback d-block ms-1" id="passwordError" style="display:none!important;"></div>
+          </div>
+
+          <!-- Submit -->
+          <div class="d-grid">
+            <button id="submitBtn" type="submit" class="btn btn-primary btn-lg rounded-pill fw-semibold">
+              <span id="btnText">Create Account</span>
+              <span id="btnSpinner" class="spinner-border spinner-border-sm ms-2 d-none"></span>
+            </button>
+          </div>
+        </form>
+
+      </div><!-- /auth-card -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+
+  const form       = document.getElementById("signupForm");
+  const submitBtn  = document.getElementById("submitBtn");
+  const btnText    = document.getElementById("btnText");
+  const btnSpinner = document.getElementById("btnSpinner");
+  const togglePwd  = document.getElementById("togglePassword");
+  const pwdInput   = document.getElementById("password");
+  const eyeIcon    = document.getElementById("eyeIcon");
+  const EMAIL_RE   = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /* ── Password visibility ── */
+  togglePwd.addEventListener("click", () => {
+    const show = pwdInput.type === "password";
+    pwdInput.type = show ? "text" : "password";
+    eyeIcon.className = show ? "bi bi-eye-slash" : "bi bi-eye";
+  });
+
+  /* ── Password strength meter ── */
+  const bars   = [document.getElementById("s1"), document.getElementById("s2"),
+                  document.getElementById("s3"), document.getElementById("s4")];
+  const sLabel = document.getElementById("strengthLabel");
+  const STRENGTH_COLORS = ["#ef4444","#f97316","#eab308","#22c55e"];
+  const STRENGTH_LABELS = ["Weak","Fair","Good","Strong"];
+
+  function calcStrength(p) {
+    let score = 0;
+    if (p.length >= 8)  score++;
+    if (p.length >= 12) score++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+    if (/[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p)) score++;
+    return Math.min(score, 4);
+  }
+
+  pwdInput.addEventListener("input", function () {
+    const val   = this.value;
+    const score = val.length ? calcStrength(val) : 0;
+    bars.forEach((b, i) => {
+      b.style.background = i < score ? STRENGTH_COLORS[score - 1] : "#e5e7eb";
+    });
+    sLabel.textContent = val.length ? STRENGTH_LABELS[score - 1] : "";
+    sLabel.style.color = val.length ? STRENGTH_COLORS[score - 1] : "";
+    // Live validation
+    if (!val)          setError("password","passwordError","Password is required.");
+    else if (val.length < 8) setError("password","passwordError","Password must be at least 8 characters.");
+    else               setValid("password","passwordError");
+  });
+
+  /* ── Helpers ── */
+  function setError(fieldId, errId, msg) {
+    const f = document.getElementById(fieldId);
+    const e = document.getElementById(errId);
+    f.classList.add("is-invalid");
+    f.classList.remove("is-valid");
+    e.textContent = msg;
+    e.style.display = "block";
+  }
+  function setValid(fieldId, errId) {
+    const f = document.getElementById(fieldId);
+    const e = document.getElementById(errId);
+    f.classList.remove("is-invalid");
+    f.classList.add("is-valid");
+    e.style.display = "none";
+  }
+  function clearAll() {
+    ["username","email","password"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("is-invalid","is-valid");
+    });
+    ["usernameError","emailError","passwordError"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = ""; el.style.display = "none"; }
+    });
+  }
+
+  /* ── Real-time validation ── */
+  document.getElementById("username").addEventListener("input", function () {
+    const v = this.value.trim();
+    if (!v)         setError("username","usernameError","Username is required.");
+    else if (v.length < 3) setError("username","usernameError","At least 3 characters.");
+    else            setValid("username","usernameError");
+  });
+  document.getElementById("email").addEventListener("input", function () {
+    const v = this.value.trim();
+    if (!v)              setError("email","emailError","E-mail is required.");
+    else if (!EMAIL_RE.test(v)) setError("email","emailError","Enter a valid e-mail address.");
+    else                 setValid("email","emailError");
+  });
+
+  /* ── Submit ── */
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearAll();
+
+    const username = document.getElementById("username").value.trim();
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    let valid = true;
+
+    if (!username || username.length < 3) {
+      setError("username","usernameError","Username must be at least 3 characters.");
+      valid = false;
+    }
+    if (!EMAIL_RE.test(email)) {
+      setError("email","emailError","Enter a valid e-mail address.");
+      valid = false;
+    }
+    if (!password || password.length < 8) {
+      setError("password","passwordError","Password must be at least 8 characters.");
+      valid = false;
+    }
+    if (!valid) return;
+
+    submitBtn.disabled = true;
+    btnText.textContent = "Creating…";
+    btnSpinner.classList.remove("d-none");
+
+    try {
+      const res  = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        showToast("Account created! Redirecting…", "success");
+        setTimeout(() => (window.location.href = "/dashboard"), 1000);
+      } else if (data.errors) {
+        Object.entries(data.errors).forEach(([field, msg]) => setError(field, field + "Error", msg));
+      } else {
+        showToast(data.message || "Sign-up failed.", "danger");
+      }
+    } catch {
+      showToast("Network error – please try again.", "danger");
+    } finally {
+      submitBtn.disabled = false;
+      btnText.textContent = "Create Account";
+      btnSpinner.classList.add("d-none");
+    }
+  });
+})();
+</script>
+{% endblock %}
